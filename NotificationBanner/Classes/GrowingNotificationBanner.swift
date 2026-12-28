@@ -35,12 +35,13 @@ open class GrowingNotificationBanner: BaseNotificationBanner {
                 // Calculate the height based on contents of labels
                 
                 // Determine available width for displaying the label
-                var boundingWidth = UIScreen.main.bounds.width - padding * 2
+                let containerBounds = containerView?.bounds ?? UIScreen.main.bounds
+                var boundingWidth = containerBounds.width - padding * 2
                 
                 // Substract safeAreaInsets from width, if available
-                // We have to use keyWindow to ask for safeAreaInsets as `self` only knows its' safeAreaInsets in layoutSubviews
-                if #available(iOS 11.0, *), let keyWindow = UIApplication.shared.keyWindow {
-                    let safeAreaOffset = keyWindow.safeAreaInsets.left + keyWindow.safeAreaInsets.right
+                // We have to ask the container for safeAreaInsets as `self` only knows its' safeAreaInsets in layoutSubviews
+                if #available(iOS 11.0, *), let containerView = containerView {
+                    let safeAreaOffset = containerView.safeAreaInsets.left + containerView.safeAreaInsets.right
                     
                     boundingWidth -= safeAreaOffset
                 }
@@ -88,6 +89,9 @@ open class GrowingNotificationBanner: BaseNotificationBanner {
         }
     }
     
+    /// The width the banner was last laid out with
+    private var lastLayoutWidth: CGFloat?
+
     /// Spacing between the last label and the bottom edge of the banner
     private let verticalSpacing: CGFloat = 14.0
     
@@ -193,6 +197,18 @@ open class GrowingNotificationBanner: BaseNotificationBanner {
     
     required public init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    open override func layoutSubviews() {
+        super.layoutSubviews()
+
+        guard lastLayoutWidth != bounds.width else { return }
+        let isFirstLayout = lastLayoutWidth == nil
+        lastLayoutWidth = bounds.width
+
+        guard !isFirstLayout, isDisplaying, customBannerHeight == nil else { return }
+        updateBannerPositionFrames()
+        frame = bannerPositionFrame.endFrame
     }
 
     override func spacerViewHeight() -> CGFloat {

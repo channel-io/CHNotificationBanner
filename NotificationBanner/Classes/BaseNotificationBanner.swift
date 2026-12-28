@@ -299,10 +299,10 @@ open class BaseNotificationBanner: UIView {
     }
     
     internal func updateBannerPositionFrames() {
-        guard let window = appWindow else { return }
+        guard appWindow != nil else { return }
         bannerPositionFrame = BannerPositionFrame(
             bannerPosition: bannerPosition,
-            bannerWidth: window.width,
+            bannerWidth: containerWidth(),
             bannerHeight: bannerHeight,
             maxY: maximumYPosition(),
             finishYOffset: finishBannerYOffset(),
@@ -394,6 +394,7 @@ open class BaseNotificationBanner: UIView {
             }
 
             self.frame = bannerPositionFrame.startFrame
+            self.autoresizingMask = bannerPosition == .top ? .flexibleWidth : [.flexibleWidth, .flexibleTopMargin]
 
             if let parentViewController = parentViewController, parentViewController.view != nil {
                 parentViewController.view.addSubview(self)
@@ -533,25 +534,25 @@ open class BaseNotificationBanner: UIView {
         Changes the frame of the notification banner when the orientation of the device changes
     */
     @objc private dynamic func onOrientationChanged() {
-        guard let window = appWindow,
+        guard appWindow != nil,
               currentDeviceOrientationIsSupportedByApp() else { return }
         
         updateSpacerViewHeight()
 
         let edgeInsets = bannerEdgeInsets ?? .zero
 
-        let newY = (bannerPosition == .top) ? (frame.origin.y) : (window.height - bannerHeight + edgeInsets.top - edgeInsets.bottom)
+        let newY = (bannerPosition == .top) ? (frame.origin.y) : (maximumYPosition() - bannerHeight + edgeInsets.top - edgeInsets.bottom)
         
         frame = CGRect(
             x: frame.origin.x,
             y: newY,
-            width: window.width - edgeInsets.left - edgeInsets.right,
+            width: containerWidth() - edgeInsets.left - edgeInsets.right,
             height: bannerHeight
         )
 
         bannerPositionFrame = BannerPositionFrame(
             bannerPosition: bannerPosition,
-            bannerWidth: window.width,
+            bannerWidth: containerWidth(),
             bannerHeight: bannerHeight,
             maxY: maximumYPosition(),
             finishYOffset: finishBannerYOffset(),
@@ -581,6 +582,8 @@ open class BaseNotificationBanner: UIView {
         )
         
         delegate?.notificationBannerWillDisappear(self)
+
+        updateBannerPositionFrames()
 
         isDisplaying = false
         remove()
@@ -694,6 +697,20 @@ open class BaseNotificationBanner: UIView {
         } else {
             return appWindow?.height ?? 0
         }
+    }
+
+    /**
+        The view that the notification banner is placed on
+    */
+    internal var containerView: UIView? {
+        return parentViewController?.view ?? appWindow
+    }
+
+    /**
+        The width of the view that the notification banner is placed on
+    */
+    private func containerWidth() -> CGFloat {
+        return containerView?.bounds.width ?? 0
     }
 
     /**
