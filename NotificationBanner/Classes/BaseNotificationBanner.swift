@@ -700,14 +700,17 @@ open class BaseNotificationBanner: UIView {
     }
 
     /**
+        The view that the notification banner is placed on
+    */
+    internal var containerView: UIView? {
+        return parentViewController?.view ?? appWindow
+    }
+
+    /**
         The width of the view that the notification banner is placed on
     */
     private func containerWidth() -> CGFloat {
-        if let parentViewController = parentViewController {
-            return parentViewController.view.bounds.width
-        } else {
-            return appWindow?.width ?? 0
-        }
+        return containerView?.bounds.width ?? 0
     }
 
     /**
